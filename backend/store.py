@@ -157,6 +157,38 @@ CREATE TABLE IF NOT EXISTS skein_lots (
   operator TEXT DEFAULT ''
 );
 
+CREATE TABLE IF NOT EXISTS humidity_receipts (
+  id INTEGER PRIMARY KEY,
+  receipt_code TEXT NOT NULL UNIQUE,
+  dry_room TEXT NOT NULL,
+  shift TEXT NOT NULL,
+  humidity_pct REAL NOT NULL,
+  humidity_limit_pct REAL NOT NULL,
+  humidity_ok INTEGER NOT NULL DEFAULT 0,
+  lot_code TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT '已回执',
+  note TEXT DEFAULT '',
+  recorded_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS skein_bins (
+  id INTEGER PRIMARY KEY,
+  bin_code TEXT NOT NULL UNIQUE,
+  lot_code TEXT NOT NULL,
+  check_id INTEGER NOT NULL REFERENCES cohesion_checks(id),
+  humidity_receipt_id INTEGER NOT NULL REFERENCES humidity_receipts(id),
+  gross_kg REAL NOT NULL,
+  net_kg REAL NOT NULL,
+  remaining_m REAL NOT NULL,
+  warehouse_slot TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT '影子待入',
+  promoted_lot_id INTEGER REFERENCES skein_lots(id),
+  staged_at TEXT NOT NULL,
+  promoted_at TEXT DEFAULT '',
+  operator TEXT DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS ship_manifests (
   id INTEGER PRIMARY KEY,
   manifest_code TEXT NOT NULL UNIQUE,

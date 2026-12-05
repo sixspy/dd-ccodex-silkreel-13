@@ -183,6 +183,8 @@
           ["落丝筒管", data.bobbin.count],
           ["正式合格检", data.cohesion.formal_ok],
           ["在库丝绞", data.skein.in_stock],
+          ["影子待入匣", data.skein.shadow_pending],
+          ["湿度超标阻挡", data.skein.blocked_over_limit],
         ];
         items.forEach(([label, num]) => {
           kpi.appendChild(
@@ -390,17 +392,114 @@
     reload();
   }
 
+  async function dryPage() {
+    if (!requireAuth()) return;
+    paintUserBar();
+    loadMetaStepbar();
+    const err = document.getElementById("page-err");
+    const list = document.getElementById("receipt-list");
+    const form = document.getElementById("receipt-form");
+    async function reload() {
+      try {
+        const rows = await api("/api/humidity-receipts");
+        if (list) {
+          list.innerHTML = "";
+          list.appendChild(
+            renderTable(
+              [
+                { key: "receipt_code", label: "回执号" },
+                { key: "dry_room", label: "烘丝房" },
+                { key: "shift", label: "班次" },
+                { key: "humidity_pct", label: "湿度%" },
+                {
+                  key: "humidity_ok",
+                  label: "判定",
+                  render: (r) =>
+                    r.humidity_ok
+                      ? "达标"
+                      : "未达标 · " + r.humidity_pct + "% ≥ " + r.humidity_limit_pct + "%",
+                },
+                {
+                  key: "lot_code",
+                  label: "丝绞号",
+                  render: (r) =>
+                    r.humidity_ok ? r.lot_code : r.lot_code + "（禁装绞入仓）",
+                },
+              ],
+              rows
+            )
+          );
+        }
+      } catch (e) {
+        flash(err, e.message, "err");
+      }
+    }
+    if (form) {
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(form);
+        try {
+          await api("/api/humidity-receipts", {
+            method: "POST",
+            body: {
+              receipt_code: fd.get("receipt_code"),
+              dry_room: fd.get("dry_room"),
+              shift: fd.get("shift"),
+              humidity_pct: parseFloat(fd.get("humidity_pct")),
+              lot_code: fd.get("lot_code"),
+              note: fd.get("note") || "",
+            },
+          });
+          form.reset();
+          reload();
+        } catch (e) {
+          flash(err, e.message, "err");
+        }
+      });
+    }
+    reload();
+  }
+
   async function skeinPage() {
     if (!requireAuth()) return;
     paintUserBar();
     loadMetaStepbar();
     const err = document.getElementById("page-err");
+    const bins = document.getElementById("bin-list");
     const lots = document.getElementById("lot-list");
     const ships = document.getElementById("ship-list");
     async function reload() {
       try {
-        const lotRows = await api("/api/skein-lots");
+        const board = await api("/api/skein-bins");
         const shipRows = await api("/api/ship-manifests");
+        if (bins) {
+          bins.innerHTML = "";
+          bins.appendChild(
+            renderTable(
+              [
+                { key: "bin_code", label: "匣号" },
+                { key: "lot_code", label: "丝绞号" },
+                { key: "humidity_pct", label: "湿度%" },
+                {
+                  key: "humidity_ok",
+                  label: "湿度",
+                  render: (r) => (r.humidity_ok ? "达标" : "湿度未达标"),
+                },
+                { key: "status", label: "匣态" },
+                {
+                  key: "can_promote",
+                  label: "可升正",
+                  render: (r) =>
+                    r.can_promote
+                      ? "可升正"
+                      : "禁升正 · " + (r.block_reason || "阻挡"),
+                },
+              ],
+              board.rows || []
+            )
+          );
+        }
+        const lotRows = board.formal_lots || [];
         if (lots) {
           lots.innerHTML = "";
           lots.appendChild(
@@ -409,6 +508,7 @@
                 { key: "lot_code", label: "丝绞号" },
                 { key: "warehouse_slot", label: "库位" },
                 { key: "remaining_m", label: "余长m" },
+                { key: "humidity_pct", label: "湿度%" },
                 { key: "status", label: "状态" },
               ],
               lotRows
@@ -514,6 +614,7 @@
   else if (page === "cocoon") cocoonPage();
   else if (page === "cook") cookPage();
   else if (page === "denier") denierPage();
+  else if (page === "dry") dryPage();
   else if (page === "skein") skeinPage();
   else if (page === "stubs") stubsPage();
 })();

@@ -36,6 +36,10 @@ HANDBOOK_EXTRA: list[dict[str, str]] = [
         "body": "入库写净重与剩余米数同源。出库扣余须回写丝绞剩余，禁止只改运单。",
     },
     {
+        "title": "烘丝湿度入仓",
+        "body": "湿度回执未达标，入仓号禁止抬正式栏。寅班烘丝房超标只许影子待入，禁止借总览绿灯代放；升正持湿度入仓锁，双成即红。",
+    },
+    {
         "title": "并发争用",
         "body": "封存曲线与正式抱合检写口互斥。落败工位只记痕迹，不得继续写正式行。",
     },
@@ -158,6 +162,7 @@ def process_steps() -> list[dict[str, str]]:
         {"key": "denier", "label": "纤度封存", "hint": "正式检前置"},
         {"key": "bobbin", "label": "落丝筒管", "hint": "绑定收锅场次"},
         {"key": "cohesion", "label": "抱合切断", "hint": "须已封存曲线"},
+        {"key": "humidity", "label": "烘丝湿度", "hint": "未达标禁抬正式栏"},
         {"key": "skein", "label": "丝绞入库", "hint": "写库位与余长"},
         {"key": "ship", "label": "出库扣余", "hint": "须正式合格检"},
     ]

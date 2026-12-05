@@ -41,6 +41,14 @@ def acquire(conn, lock_name: str, actor: str, ttl_seconds: int = 120) -> dict:
     return {"lock_name": lock_name, "holder": actor, "generation": gen, "expires_at": expires}
 
 
+def record_lost(conn, lock_name: str, actor: str) -> None:
+    conn.execute(
+        "INSERT INTO mutex_traces(lock_name, actor, outcome, created_at) VALUES (?,?,?,?)",
+        (lock_name, actor, "lost", datetime.now(timezone.utc).isoformat()),
+    )
+    conn.commit()
+
+
 def release(conn, lock_name: str, actor: str) -> dict:
     held = store.fetchone(conn, "SELECT * FROM mutex_holders WHERE lock_name=?", (lock_name,))
     if not held:

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>烘丝房湿度 · 缫丝煮茧台</title>
+  <link rel="stylesheet" href="/assets/app.css" />
+</head>
+<body data-page="dry">
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">烘丝房<em>湿度回执</em></div>
+      <div><span id="userbar" class="muted"></span><button id="logout-btn" class="btn ghost" type="button">退出</button></div>
+    </div>
+    <nav class="hnav">
+      <a href="/index.html">总览</a>
+      <a href="/cocoon.html">茧批分拣</a>
+      <a href="/cook.html">煮茧场次</a>
+      <a href="/denier.html">纤度封存</a>
+      <a href="/dry.html">烘丝房湿度</a>
+      <a href="/skein.html">丝绞发运</a>
+      <a href="/stubs.html">外设空桩</a>
+    </nav>
+    <div id="stepbar" class="stepbar"></div>
+    <div id="page-err"></div>
+    <div class="card">
+      <h2>登记湿度回执</h2>
+      <p class="muted">湿度回执未达标，入仓号禁止抬正式栏；超标只许影子待入。</p>
+      <form id="receipt-form" class="inline">
+        <label>回执号</label><input name="receipt_code" required />
+        <label>烘丝房</label>
+        <select name="dry_room">
+          <option>寅班烘丝房</option><option>卯班烘丝房</option><option>辰班烘丝房</option>
+        </select>
+        <label>班次</label>
+        <select name="shift"><option>寅班</option><option>卯班</option><option>辰班</option></select>
+        <label>湿度 %</label><input name="humidity_pct" type="number" step="0.1" value="55.0" />
+        <label>丝绞号</label><input name="lot_code" required />
+        <label>备注</label><input name="note" />
+        <button class="btn" type="submit">落回执</button>
+      </form>
+    </div>
+    <div class="card"><h2>回执列表</h2><div id="receipt-list"></div></div>
+  </div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

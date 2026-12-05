@@ -9,6 +9,7 @@ from backend import (
     denier_seal_flow,
     denier_stub,
     bath_stub,
+    dry_flow,
     ship_flow,
     skein_flow,
     store,
@@ -27,6 +28,7 @@ def pipeline_health(conn) -> list[dict]:
     sealed_curves = sum(1 for c in curves if c["sealed"])
     formal_ok = sum(1 for ch in checks if ch["is_formal"] and ch["qualified"])
     in_stock = sum(1 for lot in lots if lot["status"] == "在库")
+    dry = dry_flow.stats(conn)
     steps = process_steps()
     counters = [
         locked_batches,
@@ -34,6 +36,7 @@ def pipeline_health(conn) -> list[dict]:
         sealed_curves,
         len(bobbin_flow.list_spools(conn)),
         formal_ok,
+        dry["compliant"],
         in_stock,
         len(ship_flow.list_manifests(conn)),
     ]
@@ -53,6 +56,7 @@ def dashboard(conn) -> dict:
         "bobbin": bobbin_flow.spool_board(conn),
         "cohesion": cohesion_flow.check_board(conn),
         "skein": skein_flow.lot_board(conn),
+        "dry": dry_flow.stats(conn),
         "ship": ship_flow.ship_board(conn),
         "pipeline": pipeline_health(conn),
         "stubs": {
@@ -67,6 +71,10 @@ def _free_slots(conn) -> list[str]:
     used = {
         r["warehouse_slot"]
         for r in store.fetchall(conn, "SELECT warehouse_slot FROM skein_lots WHERE status='在库'")
+    }
+    used |= {
+        r["warehouse_slot"]
+        for r in store.fetchall(conn, "SELECT warehouse_slot FROM skein_bins WHERE status!='已作废'")
     }
     return [s for s in warehouse_slots() if s not in used][:24]
 

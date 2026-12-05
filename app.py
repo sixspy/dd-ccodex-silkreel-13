@@ -16,6 +16,7 @@ from backend import (
     cook_flow,
     denier_seal_flow,
     denier_stub,
+    dry_flow,
     identity,
     mutex,
     policy,
@@ -426,6 +427,26 @@ class SkeinBody(BaseModel):
     warehouse_slot: str
 
 
+class BinBody(BaseModel):
+    bin_code: str
+    lot_code: str
+    check_id: int
+    humidity_receipt_id: int
+    gross_kg: float
+    net_kg: float
+    remaining_m: float
+    warehouse_slot: str
+
+
+class ReceiptBody(BaseModel):
+    receipt_code: str
+    dry_room: str = "寅班烘丝房"
+    shift: str = "寅班"
+    humidity_pct: float
+    lot_code: str
+    note: str = ""
+
+
 @app.get("/api/skein-lots")
 def api_skein_lots(authorization: str | None = Header(default=None)):
     actor_from(authorization)
@@ -446,6 +467,65 @@ def api_store_skein(body: SkeinBody, authorization: str | None = Header(default=
             warehouse_slot=body.warehouse_slot,
             actor=user["login_name"],
         )
+    except Exception as e:
+        raise map_err(e) from e
+
+
+@app.get("/api/humidity-receipts")
+def api_humidity_receipts(authorization: str | None = Header(default=None)):
+    actor_from(authorization)
+    return dry_flow.list_receipts(db())
+
+
+@app.post("/api/humidity-receipts")
+def api_record_receipt(body: ReceiptBody, authorization: str | None = Header(default=None)):
+    user = actor_from(authorization, write=True)
+    try:
+        return dry_flow.record_receipt(
+            db(),
+            receipt_code=body.receipt_code,
+            dry_room=body.dry_room,
+            shift=body.shift,
+            humidity_pct=body.humidity_pct,
+            lot_code=body.lot_code,
+            note=body.note,
+            actor=user["login_name"],
+        )
+    except Exception as e:
+        raise map_err(e) from e
+
+
+@app.get("/api/skein-bins")
+def api_skein_bins(authorization: str | None = Header(default=None)):
+    actor_from(authorization)
+    return skein_flow.shipping_board(db())
+
+
+@app.post("/api/skein-bins")
+def api_stage_bin(body: BinBody, authorization: str | None = Header(default=None)):
+    user = actor_from(authorization, write=True)
+    try:
+        return skein_flow.stage_bin(
+            db(),
+            bin_code=body.bin_code,
+            lot_code=body.lot_code,
+            check_id=body.check_id,
+            humidity_receipt_id=body.humidity_receipt_id,
+            gross_kg=body.gross_kg,
+            net_kg=body.net_kg,
+            remaining_m=body.remaining_m,
+            warehouse_slot=body.warehouse_slot,
+            actor=user["login_name"],
+        )
+    except Exception as e:
+        raise map_err(e) from e
+
+
+@app.post("/api/skein-bins/{bin_id}/promote")
+def api_promote_bin(bin_id: int, authorization: str | None = Header(default=None)):
+    user = actor_from(authorization, write=True)
+    try:
+        return skein_flow.promote_bin(db(), bin_id, user["login_name"])
     except Exception as e:
         raise map_err(e) from e
 
